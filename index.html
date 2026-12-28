@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SahilCore</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #131314; color: #e3e3e3; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    .hidden { display: none !important; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: #1e1f20; border-bottom: 1px solid #3c4043; }
+    .brand { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .spark { color: #8ab4f8; }
+    .pill { font-size: 11px; color: #a8c7fa; background: rgba(76,141,246,0.18); border: 1px solid rgba(76,141,246,0.4); padding: 4px 10px; border-radius: 99px; }
+    .icon-btn { background: #282a2c; color: #fff; border: 1px solid #3c4043; width: 36px; height: 36px; border-radius: 10px; font-size: 16px; cursor: pointer; }
+    #backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 50; }
+    #sidebar { position: fixed; top: 0; left: -280px; width: 265px; height: 100vh; background: #1e1f20; border-right: 1px solid #3c4043; z-index: 60; padding: 16px 14px; display: flex; flex-direction: column; gap: 12px; transition: left 0.22s ease; }
+    #sidebar.open { left: 0; }
+    .side-top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #3c4043; }
+    .menu-lbl { font-size: 10px; color: #9aa0a6; font-weight: 700; letter-spacing: 0.6px; margin-top: 6px; }
+    .m-btn { width: 100%; text-align: left; background: transparent; color: #e3e3e3; border: 1px solid transparent; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; cursor: pointer; }
+    .m-btn.active { background: rgba(76,141,246,0.2); border-color: rgba(76,141,246,0.5); color: #a8c7fa; font-weight: 600; }
+    .m-btn.new-c { background: #282a2c; border-color: #3c4043; text-align: center; font-weight: 600; }
+    .m-btn.danger { color: #f28b82; }
+    .credit { margin-top: auto; text-align: center; font-size: 11px; color: #9aa0a6; padding-top: 10px; border-top: 1px solid #3c4043; }
+    #chat { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .welcome { margin: auto; text-align: center; }
+    .welcome h2 { font-size: 24px; color: #8ab4f8; margin-bottom: 6px; }
+    .welcome p { font-size: 13.5px; color: #9aa0a6; }
+    .msg { max-width: 90%; padding: 11px 14px; border-radius: 14px; font-size: 14.5px; line-height: 1.5; word-wrap: break-word; }
+    .user { align-self: flex-end; background: #2b4c7e; color: #fff; border-bottom-right-radius: 4px; }
+    .bot { align-self: flex-start; background: #1e1f20; border: 1px solid #3c4043; border-bottom-left-radius: 4px; width: 100%; }
+    .chat-img { max-width: 200px; border-radius: 10px; display: block; margin-bottom: 6px; }
+    details.think { background: #17191d; border: 1px solid #3c4043; border-radius: 10px; padding: 7px 10px; margin-bottom: 8px; font-size: 12px; color: #c4c7c5; }
+    details.think summary { cursor: pointer; color: #a8c7fa; font-weight: 600; }
+    .code-box { margin: 8px 0; border: 1px solid #3c4043; border-radius: 10px; overflow: hidden; background: #0b0d11; }
+    .code-bar { display: flex; justify-content: space-between; align-items: center; background: #1a1c22; padding: 5px 10px; font-size: 11px; color: #9aa0a6; }
+    .c-btn { background: #30343b; color: #fff; border: none; padding: 3px 8px; border-radius: 5px; font-size: 11px; margin-left: 4px; cursor: pointer; }
+    pre { padding: 10px; overflow-x: auto; font-size: 12px; color: #a7f3d0; }
+    #img-strip { background: #282a2c; border-top: 1px solid #3c4043; padding: 6px 12px; display: flex; align-items: center; gap: 10px; font-size: 12px; }
+    #img-strip img { width: 38px; height: 38px; object-fit: cover; border-radius: 6px; }
+    footer { display: flex; align-items: flex-end; gap: 6px; padding: 10px; background: #1e1f20; border-top: 1px solid #3c4043; }
+    .t-btn { width: 40px; height: 40px; background: #282a2c; color: #fff; border: 1px solid #3c4043; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; cursor: pointer; flex-shrink: 0; }
+    .t-btn.on { background: #c5221f; }
+    textarea { flex: 1; background: #282a2c; color: #fff; border: 1px solid #3c4043; border-radius: 10px; padding: 9px 11px; font-size: 14px; resize: none; min-height: 40px; max-height: 100px; outline: none; }
+    #send { background: #4c8df6; color: #fff; border: none; border-radius: 10px; padding: 0 14px; height: 40px; font-size: 13.5px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 90; }
+    .m-card { background: #1e1f20; border: 1px solid #3c4043; border-radius: 14px; width: 100%; max-width: 400px; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: 85vh; overflow-y: auto; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    input, select { width: 100%; background: #282a2c; color: #fff; border: 1px solid #3c4043; border-radius: 8px; padding: 9px; font-size: 13.5px; }
+    .mem-i { background: #282a2c; padding: 7px 10px; border-radius: 8px; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div id="backdrop" class="hidden"></div>
+  <aside id="sidebar">
+    <div class="side-top">
+      <strong>✦ SahilCore</strong>
+      <button id="side-close" class="icon-btn" type="button">✕</button>
+    </div>
+    <button id="new-chat" class="m-btn new-c" type="button">+ New Chat</button>
+    <div class="menu-lbl">MODES</div>
+    <button class="m-btn mode-btn active" data-mode="high_thinking" type="button">🧠 High Thinking</button>
+    <button class="m-btn mode-btn" data-mode="simple_chat" type="button">💬 Simple Chat</button>
+    <button class="m-btn mode-btn" data-mode="code_generator" type="button">💻 Code Generator</button>
+    <div class="menu-lbl">CONTROLS</div>
+    <button id="open-mem" class="m-btn" type="button">🗂 Memory Manager</button>
+    <button id="clear-all" class="m-btn danger" type="button">🧹 Clear History &amp; Data</button>
+    <button id="open-set" class="m-btn" type="button">⚙️ Settings</button>
+    <div class="credit">Created by Sahil Ghare</div>
+  </aside>
+
+  <header>
+    <button id="menu-open" class="icon-btn" type="button">☰</button>
+    <div class="brand"><span class="spark">✦</span> SahilCore</div>
+    <span id="mode-pill" class="pill">Thinking</span>
+  </header>
+
+  <main id="chat"></main>
+
+  <div id="img-strip" class="hidden">
+    <img id="img-thumb" src="" alt="" />
+    <span style="flex:1;">Image attached</span>
+    <button id="rm-img" class="icon-btn" style="width:28px;height:28px;font-size:12px;" type="button">✕</button>
+  </div>
+
+  <footer>
+    <label class="t-btn">📷<input id="img-in" type="file" accept="image/*" hidden /></label>
+    <button id="mic" class="t-btn" type="button">🎤</button>
+    <textarea id="input" rows="1" placeholder="Ask SahilCore..."></textarea>
+    <button id="send" type="button">Send</button>
+  </footer>
+
+  <div id="mem-modal" class="modal hidden">
+    <div class="m-card">
+      <h3>🗂 Memory Manager</h3>
+      <div class="row">
+        <input id="mem-in" type="text" placeholder="Add memory..." />
+        <button id="mem-add" class="c-btn" style="background:#4c8df6;padding:9px 12px;" type="button">Add</button>
+      </div>
+      <div id="mem-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+      <button id="mem-close" class="c-btn" style="padding:8px;align-self:flex-end;" type="button">Close</button>
+    </div>
+  </div>
+
+  <div id="set-modal" class="modal hidden">
+    <div class="m-card">
+      <h3>⚙️ Settings</h3>
+      <label style="font-size:12px;color:#9aa0a6;">Model</label>
+      <select id="model-sel">
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast)</option>
+        <option value="gemini-3.8-flash">gemini-3.8-flash (Deep)</option>
+      </select>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="set-close" class="c-btn" style="padding:8px 12px;" type="button">Close</button>
+        <button id="set-save" class="c-btn" style="background:#4c8df6;padding:8px 12px;" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const API_URL = 'https://tangerine-medovik-2362a9.netlify.app/.netlify/functions/chat';
+      const $ = function (id) { return document.getElementById(id); };
+      let history = [], memory = [];
+      let mode = localStorage.getItem('sc_mode') || 'high_thinking';
+      let model = localStorage.getItem('sc_model') || 'gemini-3.5-flash-lite';
+      let pendingImg = null, abortCtrl = null;
+      try {
+        history = JSON.parse(localStorage.getItem('sc_hist') || '[]');
+        memory = JSON.parse(localStorage.getItem('sc_mem') || '[]');
+      } catch (e) {}
+
+      function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      function b64e(s) { try { return btoa(unescape(encodeURIComponent(s))); } catch(e){ return ''; } }
+      function b64d(s) { try { return decodeURIComponent(escape(atob(s))); } catch(e){ return ''; } }
+
+      window.cpCode = function (enc) {
+        if (navigator.clipboard) navigator.clipboard.writeText(b64d(enc)).then(function(){ alert('Copied!'); });
+      };
+
+      function openMenu() { $('sidebar').classList.add('open'); $('backdrop').classList.remove('hidden'); }
+      function closeMenu() { $('sidebar').classList.remove('open'); $('backdrop').classList.add('hidden'); }
+
+      function sysPrompt() {
+        let p = 'You are SahilCore, created by Sahil Ghare. Reply in English by default, but switch to any language the user requests or speaks.\n';
+        if (memory.length) p += 'Memory:\n' + memory.map(function(m,i){ return (i+1)+'. '+m; }).join('\n') + '\n';
+        if (mode === 'high_thinking') p += 'Think step-by-step inside <think>...</think> tags before your final answer.\n';
+        if (mode === 'code_generator') p += 'Give complete, clean code blocks with language tags.\n';
+        return p;
+      }
+
+      function fmtBot(txt) {
+        let th = '';
+        const tm = txt.match(/<think>([\s\S]*?)<\/think>/i);
+        if (tm) {
+          th = '<details class="think"><summary>Thought process</summary><div>' + esc(tm[1].trim()).replace(/\n/g,'<br>') + '</div></details>';
+          txt = txt.replace(/<think>[\s\S]*?<\/think>/i, '').trim();
+        }
+        const blocks = [];
+        txt = txt.replace(/```(\w+)?\n([\s\S]*?)```/g, function(_, lang, code) {
+          const id = blocks.length, enc = b64e(code);
+          blocks.push('<div class="code-box"><div class="code-bar"><span>' + esc(lang || 'code') + '</span><button class="c-btn" onclick="cpCode(\'' + enc + '\')">Copy</button></div><pre><code>' + esc(code) + '</code></pre></div>');
+          return '@@CB_' + id + '@@';
+        });
+        txt = esc(txt).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+        return th + txt.replace(/@@CB_(\d+)@@/g, function(_, i){ return blocks[+i]; });
+      }
+
+      function addMsg(who, text, imgUrl) {
+        const w = $('chat').querySelector('.welcome');
+        if (w) w.remove();
+        const d = document.createElement('div');
+        d.className = 'msg ' + who;
+        d.innerHTML = (imgUrl ? '<img class="chat-img" src="' + imgUrl + '" />' : '') + (who === 'bot' ? fmtBot(text) : esc(text).replace(/\n/g,'<br>'));
+        $('chat').appendChild(d);
+        $('chat').scrollTop = $('chat').scrollHeight;
+        return d;
+      }
+
+      function renderWelcome() {
+        $('chat').innerHTML = '<div class="welcome"><h2>Hello! I am SahilCore</h2><p>Ask me anything by typing, voice, or image.</p></div>';
+      }
+
+      function renderHist() {
+        $('chat').innerHTML = '';
+        if (!history.length) return renderWelcome();
+        history.forEach(function(m){ addMsg(m.role === 'user' ? 'user' : 'bot', m.text, m.img); });
+      }
+
+      function renderMem() {
+        const l = $('mem-list'); l.innerHTML = '';
+        if (!memory.length) { l.innerHTML = '<div style="font-size:12px;color:#9aa0a6;text-align:center;">No memories saved.</div>'; return; }
+        memory.forEach(function(item, i) {
+          const d = document.createElement('div'); d.className = 'mem-i';
+          const sp = document.createElement('span'); sp.textContent = item;
+          const b = document.createElement('button'); b.className = 'c-btn'; b.style.background = '#c5221f'; b.textContent = '✕';
+          b.onclick = function() { memory.splice(i,1); localStorage.setItem('sc_mem', JSON.stringify(memory)); renderMem(); };
+          d.appendChild(sp); d.appendChild(b); l.appendChild(d);
+        });
+      }
+
+      function clearImg() { pendingImg = null; $('img-in').value = ''; $('img-strip').classList.add('hidden'); }
+      function updateModeUI() {
+        $('mode-pill').textContent = mode === 'high_thinking' ? 'Thinking' : (mode === 'code_generator' ? 'Code' : 'Simple');
+        document.querySelectorAll('.mode-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.mode === mode); });
+      }
+
+      $('img-in').onchange = function(e) {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = function(ev) {
+          pendingImg = { mime: f.type || 'image/jpeg', data: ev.target.result.split(',')[1], url: ev.target.result };
+          $('img-thumb').src = ev.target.result;
+          $('img-strip').classList.remove('hidden');
+        };
+        r.readAsDataURL(f);
+      };
+      $('rm-img').onclick = clearImg;
+
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let rec = null, listening = false;
+      if (SR) {
+        rec = new SR(); rec.lang = 'en-US';
+        rec.onstart = function(){ listening = true; $('mic').classList.add('on'); };
+        rec.onend = rec.onerror = function(){ listening = false; $('mic').classList.remove('on'); };
+        rec.onresult = function(e){ $('input').value = e.results[0][0].transcript; };
+      }
+      $('mic').onclick = function(){ if (!rec) return alert('Voice not supported.'); listening ? rec.stop() : rec.start(); };
+
+      async function send() {
+        const t = $('input').value.trim(), im = pendingImg;
+        if (!t && !im) return;
+        const txt = t || 'Analyze this image.';
+        $('input').value = ''; clearImg();
+        addMsg('user', txt, im ? im.url : null);
+        history.push({ role: 'user', text: txt, img: im ? im.url : null });
+        localStorage.setItem('sc_hist', JSON.stringify(history));
+        const ld = addMsg('bot', '<i>Thinking...</i>');
+        $('send').disabled = true;
+        if (abortCtrl) abortCtrl.abort();
+        abortCtrl = new AbortController();
+        try {
+          const recH = history.slice(-10);
+          const contents = recH.map(function(m, i) {
+            const parts = [{ text: m.text }];
+            if (i === recH.length - 1 && im) parts.push({ inlineData: { mimeType: im.mime, data: im.data } });
+            return { role: m.role === 'user' ? 'user' : 'model', parts: parts };
+          });
+          const res = await fetch(API_URL, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: abortCtrl.signal,
+            body: JSON.stringify({ model: model, systemInstruction: { parts: [{ text: sysPrompt() }] }, contents: contents })
+          });
+          const data = await res.json();
+          if (data.error) throw new Error(data.error.message || data.error);
+          const reply = data.candidates[0].content.parts[0].text;
+          ld.innerHTML = fmtBot(reply);
+          history.push({ role: 'model', text: reply });
+          localStorage.setItem('sc_hist', JSON.stringify(history));
+        } catch (err) {
+          if (err.name !== 'AbortError') ld.innerHTML = '<span style="color:#f28b82;">Error: ' + esc(err.message) + '</span>';
+        } finally {
+          $('send').disabled = false;
+          $('chat').scrollTop = $('chat').scrollHeight;
+        }
+      }
+
+      $('menu-open').onclick = openMenu;
+      $('side-close').onclick = closeMenu;
+      $('backdrop').onclick = closeMenu;
+      $('send').onclick = send;
+      $('input').onkeydown = function(e){ if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+      $('new-chat').onclick = function(){ closeMenu(); if (abortCtrl) abortCtrl.abort(); history = []; localStorage.removeItem('sc_hist'); clearImg(); renderWelcome(); };
+      $('clear-all').onclick = function(){ closeMenu(); if (confirm('Clear all history & memory?')) { history = []; memory = []; localStorage.removeItem('sc_hist'); localStorage.removeItem('sc_mem'); renderWelcome(); } };
+      document.querySelectorAll('.mode-btn').forEach(function(b){ b.onclick = function(){ mode = b.dataset.mode; localStorage.setItem('sc_mode', mode); updateModeUI(); closeMenu(); }; });
+      $('open-mem').onclick = function(){ closeMenu(); renderMem(); $('mem-modal').classList.remove('hidden'); };
+      $('mem-close').onclick = function(){ $('mem-modal').classList.add('hidden'); };
+      $('mem-add').onclick = function(){ const v = $('mem-in').value.trim(); if (!v) return; memory.push(v); localStorage.setItem('sc_mem', JSON.stringify(memory)); $('mem-in').value = ''; renderMem(); };
+      $('open-set').onclick = function(){ closeMenu(); $('model-sel').value = model; $('set-modal').classList.remove('hidden'); };
+      $('set-close').onclick = function(){ $('set-modal').classList.add('hidden'); };
+      $('set-save').onclick = function(){ model = $('model-sel').value; localStorage.setItem('sc_model', model); $('set-modal').classList.add('hidden'); };
+
+      updateModeUI();
+      renderHist();
+    })();
+  </script>
+</body>
+</html>
