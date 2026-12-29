@@ -432,7 +432,11 @@
         const res = await fetch('/.netlify/functions/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: text, mode: currentMode })
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: text }] }],
+            message: text,
+            mode: currentMode
+          })
         });
         const rawText = await res.text();
         let data;
@@ -448,12 +452,11 @@
         saveChat('bot', reply, currentMode);
       } catch (err) {
         loading.remove();
-        appendMessage('bot', 'कनेक्शन एरर: ' + (err.message || 'इंटरनेट या सर्वर चेक करें।'));
-             } finally {
+                appendMessage('bot', 'कनेक्शन एरर: ' + (err.message || 'इंटरनेट या सर्वर चेक करें।'));
+      } finally {
         sendBtn.disabled = false;
       }
     }
   </script>
 </body>
 </html>
-
