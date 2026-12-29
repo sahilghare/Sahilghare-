@@ -6,8 +6,33 @@
   <title>SahilCore</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #131314; color: #e3e3e3; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    html, body {
+      background: #131314;
+      color: #e3e3e3;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      overscroll-behavior: none;
+      overscroll-behavior-y: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input, textarea, .message, .bot-text, pre, code {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
     .hidden { display: none !important; }
 
     /* Auth Screen */
@@ -93,6 +118,7 @@
     #chat-container {
       flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column;
       gap: 10px; scroll-behavior: smooth; padding-bottom: 18px;
+      overscroll-behavior-y: contain;
     }
     .message {
       max-width: 88%; padding: 10px 14px; border-radius: 16px; font-size: 14.5px;
@@ -160,13 +186,13 @@
   <div id="auth-screen">
     <div class="auth-card">
       <h1><span class="spark">✦</span> SahilCore</h1>
-      <p>आपकी चैट पूरी तरह प्राइवेट और सुरक्षित है।</p>
-      <button class="auth-btn btn-google" onclick="loginWithGoogle()">Google से लॉगिन करें</button>
-      <div class="auth-divider">— या —</div>
-      <input type="email" id="auth-email" class="auth-input" placeholder="Email लिखें" />
-      <input type="password" id="auth-password" class="auth-input" placeholder="Password लिखें" />
+      <p>Aapki chat poori tarah private aur surakshit hai.</p>
+      <button class="auth-btn btn-google" onclick="loginWithGoogle()">Google se login karein</button>
+      <div class="auth-divider">— ya —</div>
+      <input type="email" id="auth-email" class="auth-input" placeholder="Email likhein" />
+      <input type="password" id="auth-password" class="auth-input" placeholder="Password likhein" />
       <button class="auth-btn btn-primary" onclick="loginWithEmail()">Login</button>
-      <button class="auth-btn btn-secondary" onclick="signUpWithEmail()">नया अकाउंट बनाएँ (Sign Up)</button>
+      <button class="auth-btn btn-secondary" onclick="signUpWithEmail()">Naya account banayein (Sign Up)</button>
       <div id="auth-msg"></div>
     </div>
   </div>
@@ -195,7 +221,7 @@
       <div style="flex:1;display:flex;flex-direction:column;">
         <div class="drawer-section-label">Saved Chat History</div>
         <div class="history-box" id="history-list">
-          <div class="history-item">कोई चैट हिस्ट्री नहीं</div>
+          <div class="history-item">Koi chat history nahi</div>
         </div>
       </div>
 
@@ -298,7 +324,7 @@
     }
 
     async function loginWithGoogle() {
-      authMsg.textContent = "Google पर रीडायरेक्ट हो रहा है...";
+      authMsg.textContent = "Google par redirect ho raha hai...";
       const { error } = await supabaseClient.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: window.location.origin }
@@ -309,7 +335,7 @@
     async function loginWithEmail() {
       const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-password').value;
-      if (!email || !password) return authMsg.textContent = "Email और Password भरें।";
+      if (!email || !password) return authMsg.textContent = "Email aur Password bharein.";
       const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
       authMsg.textContent = error ? error.message : "";
     }
@@ -317,10 +343,10 @@
     async function signUpWithEmail() {
       const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-password').value;
-      if (!email || !password) return authMsg.textContent = "Email और Password भरें।";
+      if (!email || !password) return authMsg.textContent = "Email aur Password bharein.";
       const { error } = await supabaseClient.auth.signUp({ email, password });
       authMsg.style.color = error ? "#ff7b72" : "#3fb950";
-      authMsg.textContent = error ? error.message : "अकाउंट बन गया! अब Login करें।";
+      authMsg.textContent = error ? error.message : "Account ban gaya! Ab Login karein.";
     }
 
     async function logout() {
@@ -431,7 +457,7 @@
     }
 
     function extractReplyText(data) {
-      if (!data) return 'जवाब नहीं मिला।';
+      if (!data) return 'Jawab nahi mila.';
       if (typeof data === 'string') return data;
       if (typeof data.reply === 'string') return data.reply;
       if (typeof data.response === 'string') return data.response;
@@ -446,24 +472,33 @@
           : 'Error: ' + (data.error.message || JSON.stringify(data.error));
       }
       return JSON.stringify(data, null, 2);
-    }
+          }
 
     async function loadChats() {
+      if (!currentUser) return;
       chatContainer.innerHTML = '';
+
       const { data, error } = await supabaseClient
         .from('chats')
         .select('*')
+        .eq('user_id', currentUser.id)
         .order('created_at', { ascending: true });
 
       historyList.innerHTML = '';
-      if (error || !data || data.length === 0) {
-        historyList.innerHTML = '<div class="history-item">कोई चैट हिस्ट्री नहीं</div>';
+      if (error) {
+        console.error('Load chat error:', error);
+        historyList.innerHTML = '<div class="history-item">Error: ' + error.message + '</div>';
         return;
       }
 
-            const userMsgs = data.filter(m => m.role === 'user').slice(-20).reverse();
+      if (!data || data.length === 0) {
+        historyList.innerHTML = '<div class="history-item">Koi chat history nahi</div>';
+        return;
+      }
+
+      const userMsgs = data.filter(m => m.role === 'user').slice(-20).reverse();
       if (userMsgs.length === 0) {
-        historyList.innerHTML = '<div class="history-item">कोई चैट हिस्ट्री नहीं</div>';
+        historyList.innerHTML = '<div class="history-item">Koi chat history nahi</div>';
       } else {
         userMsgs.forEach(m => {
           const item = document.createElement('div');
@@ -480,27 +515,40 @@
 
     async function saveChat(role, content, mode) {
       if (!currentUser) return;
-      try {
-        await supabaseClient.from('chats').insert([
-          { user_id: currentUser.id, role, content, mode }
-        ]);
-      } catch (e) {
-        console.error('Save chat error:', e);
+      const { error } = await supabaseClient
+        .from('chats')
+        .insert([{ user_id: currentUser.id, role, content, mode }]);
+
+      if (error) {
+        console.error('Save chat error:', error);
+        alert('History save nahi hui: ' + error.message);
+        return;
+      }
+
+      if (role === 'user') {
+        const emptyMsg = historyList.querySelector('.history-item');
+        if (emptyMsg && emptyMsg.textContent === 'Koi chat history nahi') {
+          historyList.innerHTML = '';
+        }
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        item.textContent = content;
+        historyList.prepend(item);
       }
     }
 
     async function clearMyChats() {
       if (!currentUser) return;
-      if (!confirm('क्या आप सारी चैट हिस्ट्री डिलीट करना चाहते हैं?')) return;
+      if (!confirm('Kya aap saari chat history delete karna chahte hain?')) return;
       await supabaseClient.from('chats').delete().eq('user_id', currentUser.id);
       chatContainer.innerHTML = '';
-      historyList.innerHTML = '<div class="history-item">कोई चैट हिस्ट्री नहीं</div>';
+      historyList.innerHTML = '<div class="history-item">Koi chat history nahi</div>';
       toggleDrawer(false);
     }
 
     function startVoice() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return alert("आपका ब्राउज़र वॉइस टाइपिंग सपोर्ट नहीं करता।");
+      if (!SR) return alert("Aapka browser voice typing support nahi karta.");
       const rec = new SR();
       rec.lang = 'hi-IN';
       rec.onresult = (e) => {
@@ -544,7 +592,7 @@
         saveChat('bot', reply, currentMode);
       } catch (err) {
         loading.remove();
-        appendMessage('bot', 'कनेक्शन एरर: ' + (err.message || 'इंटरनेट या सर्वर चेक करें।'));
+        appendMessage('bot', 'Connection error: ' + (err.message || 'Internet ya server check karein.'));
       } finally {
         sendBtn.disabled = false;
       }
