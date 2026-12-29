@@ -56,10 +56,7 @@
     }
 
     /* Side Drawer Menu */
-    #backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 40;
-      display: none;
-    }
+    #backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 40; display: none; }
     #backdrop.open { display: block; }
     #drawer {
       position: fixed; top: 0; left: -290px; width: 280px; height: 100dvh;
@@ -98,14 +95,45 @@
       gap: 10px; scroll-behavior: smooth; padding-bottom: 18px;
     }
     .message {
-      max-width: 85%; padding: 10px 14px; border-radius: 16px; font-size: 14.5px;
-      line-height: 1.5; word-wrap: break-word; white-space: pre-wrap;
+      max-width: 88%; padding: 10px 14px; border-radius: 16px; font-size: 14.5px;
+      line-height: 1.5; word-wrap: break-word;
     }
-    .user-msg { align-self: flex-end; background: #2b5298; color: #fff; border-bottom-right-radius: 4px; }
+    .user-msg { align-self: flex-end; background: #2b5298; color: #fff; border-bottom-right-radius: 4px; white-space: pre-wrap; }
     .bot-msg { align-self: flex-start; background: #1e1f20; color: #e3e3e3; border: 1px solid #333537; border-bottom-left-radius: 4px; }
-    .bot-msg img { width: 100%; max-width: 280px; border-radius: 12px; margin-top: 8px; border: 1px solid #333537; display: block; }
-    .download-link { display: inline-block; margin-top: 6px; color: #8ab4f8; font-size: 12px; text-decoration: none; }
+    .bot-text { white-space: pre-wrap; }
     .typing { font-style: italic; color: #9aa0a6; }
+
+    /* Code Block & Live Preview */
+    .code-wrap {
+      margin: 8px 0; background: #0d1117; border: 1px solid #30363d;
+      border-radius: 10px; overflow: hidden;
+    }
+    .code-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #161b22; padding: 6px 10px; border-bottom: 1px solid #30363d;
+      font-size: 11.5px; color: #8b949e;
+    }
+    .code-actions { display: flex; gap: 6px; }
+    .mini-btn {
+      background: #282a2c; color: #e3e3e3; border: 1px solid #3c4043;
+      border-radius: 6px; padding: 3px 8px; font-size: 11px; cursor: pointer;
+    }
+    .mini-btn.preview-btn { background: #1f3b6e; border-color: #8ab4f8; color: #fff; font-weight: 600; }
+    .code-wrap pre {
+      padding: 10px; overflow-x: auto; font-size: 12px; color: #e6edf3;
+      font-family: monospace; max-height: 240px;
+    }
+
+    /* Live Preview Modal */
+    #preview-modal {
+      position: fixed; inset: 0; background: #0d1117; z-index: 100;
+      display: flex; flex-direction: column;
+    }
+    .preview-header {
+      background: #1e1f20; border-bottom: 1px solid #333537; padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    #preview-frame { flex: 1; width: 100%; border: none; background: #fff; }
 
     /* Bottom Input Bar */
     .input-area {
@@ -161,7 +189,6 @@
           <button class="drawer-item active" data-mode="thinking" onclick="setMode('thinking', 'Thinking', this)">High Thinking <span>›</span></button>
           <button class="drawer-item" data-mode="code" onclick="setMode('code', 'Code Gen', this)">Code Gen <span>›</span></button>
           <button class="drawer-item" data-mode="search" onclick="setMode('search', 'Live Search', this)">Live Search <span>›</span></button>
-          <button class="drawer-item" data-mode="image" onclick="setMode('image', 'Image', this)">Image Mode <span>›</span></button>
         </div>
       </div>
 
@@ -197,12 +224,6 @@
 
     <!-- Bottom Input Bar -->
     <div class="input-area">
-      <button class="icon-btn" onclick="setMode('image', 'Image'); userInput.focus();" title="Image Mode">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-          <circle cx="12" cy="13" r="4"></circle>
-        </svg>
-      </button>
       <button class="icon-btn" id="mic-btn" onclick="startVoice()" title="Voice">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
@@ -221,6 +242,15 @@
     </div>
   </div>
 
+  <!-- Live Code Preview Modal -->
+  <div id="preview-modal" class="hidden">
+    <div class="preview-header">
+      <div class="brand"><span class="spark">▶</span> Live Preview</div>
+      <button class="icon-btn" onclick="closePreview()" style="width:34px;height:34px;font-size:16px;">✕</button>
+    </div>
+    <iframe id="preview-frame" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+  </div>
+
   <script>
     const SUPABASE_URL = "https://yxbjoopubzwzfouvwqks.supabase.co";
     const SUPABASE_KEY = "sb_publishable_G7h5ppG2fA4Rv2kZFzHRXw_TDOdwc6i";
@@ -236,6 +266,8 @@
     const backdrop = document.getElementById('backdrop');
     const modeBadge = document.getElementById('mode-badge');
     const historyList = document.getElementById('history-list');
+    const previewModal = document.getElementById('preview-modal');
+    const previewFrame = document.getElementById('preview-frame');
 
     let currentUser = null;
     let currentMode = 'thinking';
@@ -302,7 +334,7 @@
       document.querySelectorAll('.drawer-item[data-mode]').forEach(p => p.classList.remove('active'));
       const target = el || document.querySelector(`.drawer-item[data-mode="${mode}"]`);
       if (target) target.classList.add('active');
-      userInput.placeholder = mode === 'image' ? "Describe image to generate..." : "Ask SahilCore...";
+      userInput.placeholder = mode === 'search' ? "Live search..." : "Ask SahilCore...";
       toggleDrawer(false);
     }
 
@@ -312,11 +344,87 @@
       userInput.focus();
     }
 
-    function appendMessage(role, content, isHtml = false) {
+    function openPreview(code) {
+      previewFrame.srcdoc = code;
+      previewModal.classList.remove('hidden');
+    }
+
+    function closePreview() {
+      previewModal.classList.add('hidden');
+      previewFrame.srcdoc = '';
+    }
+
+    function renderBotContent(container, text) {
+      const regex = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
+      let lastIndex = 0;
+      let match;
+
+      while ((match = regex.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+          const span = document.createElement('div');
+          span.className = 'bot-text';
+          span.textContent = text.slice(lastIndex, match.index);
+          container.appendChild(span);
+        }
+
+        const lang = (match[1] || 'code').toLowerCase();
+        const code = match[2];
+
+        const wrap = document.createElement('div');
+        wrap.className = 'code-wrap';
+
+        const bar = document.createElement('div');
+        bar.className = 'code-bar';
+        bar.innerHTML = `<span>${lang.toUpperCase()}</span>`;
+
+        const actions = document.createElement('div');
+        actions.className = 'code-actions';
+
+        if (lang === 'html' || lang === 'htm' || code.includes('<html') || code.includes('<body') || code.includes('<div')) {
+          const pBtn = document.createElement('button');
+          pBtn.className = 'mini-btn preview-btn';
+          pBtn.textContent = '▶ Live Preview';
+          pBtn.onclick = () => openPreview(code);
+          actions.appendChild(pBtn);
+        }
+
+        const cBtn = document.createElement('button');
+        cBtn.className = 'mini-btn';
+        cBtn.textContent = 'Copy';
+        cBtn.onclick = () => {
+          navigator.clipboard.writeText(code);
+          cBtn.textContent = 'Copied!';
+          setTimeout(() => cBtn.textContent = 'Copy', 1500);
+        };
+        actions.appendChild(cBtn);
+
+        bar.appendChild(actions);
+        const pre = document.createElement('pre');
+        const codeEl = document.createElement('code');
+        codeEl.textContent = code;
+        pre.appendChild(codeEl);
+
+        wrap.appendChild(bar);
+        wrap.appendChild(pre);
+        container.appendChild(wrap);
+
+        lastIndex = regex.lastIndex;
+      }
+
+      if (lastIndex < text.length) {
+        const span = document.createElement('div');
+        span.className = 'bot-text';
+        span.textContent = text.slice(lastIndex);
+        container.appendChild(span);
+      }
+    }
+
+    function appendMessage(role, content) {
       const div = document.createElement('div');
       div.className = `message ${role === 'user' ? 'user-msg' : 'bot-msg'}`;
-      if (isHtml) div.innerHTML = content;
-      else div.textContent = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+      const textStr = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+      if (role === 'bot') renderBotContent(div, textStr);
+      else div.textContent = textStr;
       chatContainer.appendChild(div);
       chatContainer.scrollTop = chatContainer.scrollHeight;
       return div;
@@ -353,7 +461,7 @@
         return;
       }
 
-      const userMsgs = data.filter(m => m.role === 'user').slice(-15).reverse();
+            const userMsgs = data.filter(m => m.role === 'user').slice(-15).reverse();
       userMsgs.forEach(m => {
         const h = document.createElement('div');
         h.className = 'history-item';
@@ -361,10 +469,7 @@
         historyList.appendChild(h);
       });
 
-      data.forEach(msg => {
-        if (msg.mode === 'image' && msg.role === 'bot') appendMessage('bot', msg.content, true);
-        else appendMessage(msg.role, msg.content);
-      });
+      data.forEach(msg => appendMessage(msg.role, msg.content));
     }
 
     async function saveChat(role, content, mode) {
@@ -414,17 +519,6 @@
       userInput.value = '';
       sendBtn.disabled = true;
 
-      if (currentMode === 'image' || text.toLowerCase().startsWith('/img ')) {
-        const prompt = text.replace(/^\/img\s+/i, '');
-        const seed = Math.floor(Math.random() * 1000000);
-        const imgUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&seed=${seed}&nologo=true`;
-        const imgHtml = `<div><b>Prompt:</b> ${prompt}</div><img src="${imgUrl}" alt="${prompt}" loading="lazy" /><a href="${imgUrl}" target="_blank" class="download-link">⬇ Download Image</a>`;
-        appendMessage('bot', imgHtml, true);
-        saveChat('bot', imgHtml, 'image');
-        sendBtn.disabled = false;
-        return;
-      }
-
       const loading = appendMessage('bot', 'Thinking...');
       loading.classList.add('typing');
 
@@ -435,16 +529,14 @@
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: text }] }],
             message: text,
-            mode: currentMode
+            mode: currentMode,
+            search: currentMode === 'search',
+            useSearch: currentMode === 'search'
           })
         });
         const rawText = await res.text();
         let data;
-        try {
-          data = JSON.parse(rawText);
-        } catch {
-          data = rawText;
-        }
+        try { data = JSON.parse(rawText); } catch { data = rawText; }
         loading.remove();
 
         const reply = extractReplyText(data);
@@ -452,7 +544,7 @@
         saveChat('bot', reply, currentMode);
       } catch (err) {
         loading.remove();
-                appendMessage('bot', 'कनेक्शन एरर: ' + (err.message || 'इंटरनेट या सर्वर चेक करें।'));
+        appendMessage('bot', 'कनेक्शन एरर: ' + (err.message || 'इंटरनेट या सर्वर चेक करें।'));
       } finally {
         sendBtn.disabled = false;
       }
