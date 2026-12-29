@@ -449,4 +449,11 @@
       } catch (err) {
         loading.remove();
         appendMessage('bot', 'कनेक्शन एरर: ' + (err.message || 'इंटरनेट या सर्वर चेक करें।'));
-      } finall
+             } finally {
+        sendBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
+
