@@ -26,16 +26,38 @@ export async function handler(event) {
 
     const { model, contents, systemInstruction, message, mode, search, useSearch } = JSON.parse(event.body || "{}");
     const targetModel = model || "gemini-3.5-flash-lite";
+    const userQuery = message || contents?.[contents.length - 1]?.parts?.[0]?.text || "";
 
-    const finalContents = contents || (message ? [{ role: "user", parts: [{ text: message }] }] : []);
-    const payload = { contents: finalContents };
+    let finalContents = contents || (message ? [{ role: "user", parts: [{ text: message }] }] : []);
 
-    if (systemInstruction) {
-      payload.systemInstruction = systemInstruction;
+    // Live Search via Tavily API (Free tier)
+    if ((mode === "search" || search || useSearch) && userQuery) {
+      const tavilyKey = process.env.TAVILY_API_KEY;
+      if (tavilyKey) {
+        const tRes = await fetch("https://api.tavily.com/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            api_key: tavilyKey,
+            query: userQuery,
+            search_depth: "basic",
+            max_results: 5,
+            include_answer: true,
+          }),
+        });
+        const tData = await tRes.json();
+        const searchContext = (tData.results || [])
+          .map((r, i) => `${i + 1}. ${r.title}: ${r.content} (${r.url})`)
+          .join("\n");
+
+        const promptWithSearch = `यह ताज़ा वेब सर्च जानकारी है:\n${tData.answer || ""}\n${searchContext}\n\nइस जानकारी के आधार पर यूज़र के इस सवाल का साफ और सटीक जवाब हिंदी/हिंग्लिश में दो:\n${userQuery}`;
+        finalContents = [{ role: "user", parts: [{ text: promptWithSearch }] }];
+      }
     }
 
-    if (mode === "search" || search || useSearch) {
-      payload.tools = [{ google_search: {} }];
+    const payload = { contents: finalContents };
+    if (systemInstruction) {
+      payload.systemInstruction = systemInstruction;
     }
 
     const response = await fetch(
