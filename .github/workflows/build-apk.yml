@@ -25,8 +25,10 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install Capacitor & Dependencies
+      - name: Prepare web folder & Install Capacitor
         run: |
+          mkdir -p www
+          cp index.html www/index.html
           npm install
           npx cap add android
           npx cap sync android
