@@ -1,288 +1,319 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SahilCore</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SahilCore AI</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #131314; color: #e3e3e3; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-    .hidden { display: none !important; }
-    header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: #1e1f20; border-bottom: 1px solid #3c4043; }
-    .brand { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
-    .spark { color: #8ab4f8; }
-    .pill { font-size: 11px; color: #a8c7fa; background: rgba(76,141,246,0.18); border: 1px solid rgba(76,141,246,0.4); padding: 4px 10px; border-radius: 99px; }
-    .icon-btn { background: #282a2c; color: #fff; border: 1px solid #3c4043; width: 36px; height: 36px; border-radius: 10px; font-size: 16px; cursor: pointer; }
-    #backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 50; }
-    #sidebar { position: fixed; top: 0; left: -280px; width: 265px; height: 100vh; background: #1e1f20; border-right: 1px solid #3c4043; z-index: 60; padding: 16px 14px; display: flex; flex-direction: column; gap: 12px; transition: left 0.22s ease; }
-    #sidebar.open { left: 0; }
-    .side-top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #3c4043; }
-    .menu-lbl { font-size: 10px; color: #9aa0a6; font-weight: 700; letter-spacing: 0.6px; margin-top: 6px; }
-    .m-btn { width: 100%; text-align: left; background: transparent; color: #e3e3e3; border: 1px solid transparent; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; cursor: pointer; }
-    .m-btn.active { background: rgba(76,141,246,0.2); border-color: rgba(76,141,246,0.5); color: #a8c7fa; font-weight: 600; }
-    .m-btn.new-c { background: #282a2c; border-color: #3c4043; text-align: center; font-weight: 600; }
-    .m-btn.danger { color: #f28b82; }
-    .credit { margin-top: auto; text-align: center; font-size: 11px; color: #9aa0a6; padding-top: 10px; border-top: 1px solid #3c4043; }
-    #chat { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-    .welcome { margin: auto; text-align: center; }
-    .welcome h2 { font-size: 24px; color: #8ab4f8; margin-bottom: 6px; }
-    .welcome p { font-size: 13.5px; color: #9aa0a6; }
-    .msg { max-width: 90%; padding: 11px 14px; border-radius: 14px; font-size: 14.5px; line-height: 1.5; word-wrap: break-word; }
-    .user { align-self: flex-end; background: #2b4c7e; color: #fff; border-bottom-right-radius: 4px; }
-    .bot { align-self: flex-start; background: #1e1f20; border: 1px solid #3c4043; border-bottom-left-radius: 4px; width: 100%; }
-    .chat-img { max-width: 200px; border-radius: 10px; display: block; margin-bottom: 6px; }
-    details.think { background: #17191d; border: 1px solid #3c4043; border-radius: 10px; padding: 7px 10px; margin-bottom: 8px; font-size: 12px; color: #c4c7c5; }
-    details.think summary { cursor: pointer; color: #a8c7fa; font-weight: 600; }
-    .code-box { margin: 8px 0; border: 1px solid #3c4043; border-radius: 10px; overflow: hidden; background: #0b0d11; }
-    .code-bar { display: flex; justify-content: space-between; align-items: center; background: #1a1c22; padding: 5px 10px; font-size: 11px; color: #9aa0a6; }
-    .c-btn { background: #30343b; color: #fff; border: none; padding: 3px 8px; border-radius: 5px; font-size: 11px; margin-left: 4px; cursor: pointer; }
-    pre { padding: 10px; overflow-x: auto; font-size: 12px; color: #a7f3d0; }
-    #img-strip { background: #282a2c; border-top: 1px solid #3c4043; padding: 6px 12px; display: flex; align-items: center; gap: 10px; font-size: 12px; }
-    #img-strip img { width: 38px; height: 38px; object-fit: cover; border-radius: 6px; }
-    footer { display: flex; align-items: flex-end; gap: 6px; padding: 10px; background: #1e1f20; border-top: 1px solid #3c4043; }
-    .t-btn { width: 40px; height: 40px; background: #282a2c; color: #fff; border: 1px solid #3c4043; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 17px; cursor: pointer; flex-shrink: 0; }
-    .t-btn.on { background: #c5221f; }
-    textarea { flex: 1; background: #282a2c; color: #fff; border: 1px solid #3c4043; border-radius: 10px; padding: 9px 11px; font-size: 14px; resize: none; min-height: 40px; max-height: 100px; outline: none; }
-    #send { background: #4c8df6; color: #fff; border: none; border-radius: 10px; padding: 0 14px; height: 40px; font-size: 13.5px; font-weight: 600; cursor: pointer; flex-shrink: 0; }
-    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 90; }
-    .m-card { background: #1e1f20; border: 1px solid #3c4043; border-radius: 14px; width: 100%; max-width: 400px; padding: 16px; display: flex; flex-direction: column; gap: 10px; max-height: 85vh; overflow-y: auto; }
-    .row { display: flex; gap: 8px; align-items: center; }
-    input, select { width: 100%; background: #282a2c; color: #fff; border: 1px solid #3c4043; border-radius: 8px; padding: 9px; font-size: 13.5px; }
-    .mem-i { background: #282a2c; padding: 7px 10px; border-radius: 8px; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #0d1117; color: #e6edf3; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Auth Screen */
+    #auth-screen {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; background: #0d1117; text-align: center;
+    }
+    .auth-card {
+      width: 100%; max-width: 360px; background: #161b22; border: 1px solid #30363d;
+      border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .auth-card h1 { font-size: 24px; color: #fff; }
+    .auth-card p { font-size: 13px; color: #8b949e; }
+    .auth-input {
+      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #30363d;
+      background: #0d1117; color: #fff; font-size: 14px; outline: none;
+    }
+    .auth-btn {
+      width: 100%; padding: 12px; border-radius: 10px; border: none; font-size: 15px;
+      font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-google { background: #fff; color: #111; }
+    .btn-primary { background: #2ea043; color: #fff; }
+    .btn-secondary { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; }
+    .auth-divider { font-size: 12px; color: #8b949e; margin: 4px 0; }
+    #auth-msg { font-size: 12px; color: #ff7b72; min-height: 16px; }
+
+    /* Main App */
+    #app-screen { display: none; flex-direction: column; height: 100dvh; }
+    header {
+      background: #161b22; border-bottom: 1px solid #30363d; padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-dot { width: 9px; height: 9px; background: #2ea043; border-radius: 50%; box-shadow: 0 0 8px #2ea043; }
+    header h1 { font-size: 17px; font-weight: 700; color: #fff; }
+    .header-actions { display: flex; gap: 6px; }
+    .small-btn {
+      background: #21262d; color: #c9d1d9; border: 1px solid #30363d;
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    }
+
+    /* Mode Selector Pills */
+    .mode-bar {
+      display: flex; gap: 6px; padding: 8px 12px; background: #0d1117;
+      border-bottom: 1px solid #21262d; overflow-x: auto; flex-shrink: 0;
+    }
+    .mode-bar::-webkit-scrollbar { display: none; }
+    .mode-pill {
+      white-space: nowrap; padding: 6px 12px; border-radius: 20px; font-size: 12px;
+      background: #161b22; color: #8b949e; border: 1px solid #30363d; cursor: pointer;
+    }
+    .mode-pill.active { background: #1f6feb; color: #fff; border-color: #58a6ff; font-weight: 600; }
+
+    /* Chat Container */
+    #chat-container {
+      flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column;
+      gap: 10px; scroll-behavior: smooth;
+    }
+    .message {
+      max-width: 85%; padding: 10px 14px; border-radius: 16px; font-size: 14.5px;
+      line-height: 1.5; word-wrap: break-word; white-space: pre-wrap;
+    }
+    .user-msg { align-self: flex-end; background: #1f6feb; color: #fff; border-bottom-right-radius: 4px; }
+    .bot-msg { align-self: flex-start; background: #161b22; color: #e6edf3; border: 1px solid #30363d; border-bottom-left-radius: 4px; }
+    .bot-msg img { width: 100%; max-width: 280px; border-radius: 12px; margin-top: 8px; border: 1px solid #30363d; display: block; }
+    .download-link { display: inline-block; margin-top: 6px; color: #58a6ff; font-size: 12px; text-decoration: none; }
+    .typing { font-style: italic; color: #8b949e; }
+
+    /* Input Area */
+    .input-area {
+      background: #161b22; border-top: 1px solid #30363d; padding: 10px 12px;
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    #user-input {
+      flex: 1; background: #0d1117; border: 1px solid #30363d; color: #e6edf3;
+      padding: 11px 14px; border-radius: 24px; font-size: 15px; outline: none;
+    }
+    #user-input:focus { border-color: #58a6ff; }
+    #send-btn {
+      width: 44px; height: 44px; border-radius: 50%; border: none; background: #2ea043;
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    #send-btn:disabled { background: #30363d; cursor: not-allowed; }
   </style>
 </head>
 <body>
-  <div id="backdrop" class="hidden"></div>
-  <aside id="sidebar">
-    <div class="side-top">
-      <strong>✦ SahilCore</strong>
-      <button id="side-close" class="icon-btn" type="button">✕</button>
-    </div>
-    <button id="new-chat" class="m-btn new-c" type="button">+ New Chat</button>
-    <div class="menu-lbl">MODES</div>
-    <button class="m-btn mode-btn active" data-mode="high_thinking" type="button">🧠 High Thinking</button>
-    <button class="m-btn mode-btn" data-mode="simple_chat" type="button">💬 Simple Chat</button>
-    <button class="m-btn mode-btn" data-mode="code_generator" type="button">💻 Code Generator</button>
-    <div class="menu-lbl">CONTROLS</div>
-    <button id="open-mem" class="m-btn" type="button">🗂 Memory Manager</button>
-    <button id="clear-all" class="m-btn danger" type="button">🧹 Clear History &amp; Data</button>
-    <button id="open-set" class="m-btn" type="button">⚙️ Settings</button>
-    <div class="credit">Created by Sahil Ghare</div>
-  </aside>
 
-  <header>
-    <button id="menu-open" class="icon-btn" type="button">☰</button>
-    <div class="brand"><span class="spark">✦</span> SahilCore</div>
-    <span id="mode-pill" class="pill">Thinking</span>
-  </header>
-
-  <main id="chat"></main>
-
-  <div id="img-strip" class="hidden">
-    <img id="img-thumb" src="" alt="" />
-    <span style="flex:1;">Image attached</span>
-    <button id="rm-img" class="icon-btn" style="width:28px;height:28px;font-size:12px;" type="button">✕</button>
-  </div>
-
-  <footer>
-    <label class="t-btn">📷<input id="img-in" type="file" accept="image/*" hidden /></label>
-    <button id="mic" class="t-btn" type="button">🎤</button>
-    <textarea id="input" rows="1" placeholder="Ask SahilCore..."></textarea>
-    <button id="send" type="button">Send</button>
-  </footer>
-
-  <div id="mem-modal" class="modal hidden">
-    <div class="m-card">
-      <h3>🗂 Memory Manager</h3>
-      <div class="row">
-        <input id="mem-in" type="text" placeholder="Add memory..." />
-        <button id="mem-add" class="c-btn" style="background:#4c8df6;padding:9px 12px;" type="button">Add</button>
-      </div>
-      <div id="mem-list" style="display:flex;flex-direction:column;gap:6px;"></div>
-      <button id="mem-close" class="c-btn" style="padding:8px;align-self:flex-end;" type="button">Close</button>
+  <!-- Login / Auth Screen -->
+  <div id="auth-screen">
+    <div class="auth-card">
+      <h1>SahilCore AI</h1>
+      <p>आपकी चैट पूरी तरह प्राइवेट और सुरक्षित है।</p>
+      <button class="auth-btn btn-google" onclick="loginWithGoogle()">
+        <span>Google से लॉगिन करें</span>
+      </button>
+      <div class="auth-divider">— या —</div>
+      <input type="email" id="auth-email" class="auth-input" placeholder="Email लिखें" />
+      <input type="password" id="auth-password" class="auth-input" placeholder="Password लिखें" />
+      <button class="auth-btn btn-primary" onclick="loginWithEmail()">Login</button>
+      <button class="auth-btn btn-secondary" onclick="signUpWithEmail()">नया अकाउंट बनाएँ (Sign Up)</button>
+      <div id="auth-msg"></div>
     </div>
   </div>
 
-  <div id="set-modal" class="modal hidden">
-    <div class="m-card">
-      <h3>⚙️ Settings</h3>
-      <label style="font-size:12px;color:#9aa0a6;">Model</label>
-      <select id="model-sel">
-        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fast)</option>
-        <option value="gemini-3.8-flash">gemini-3.8-flash (Deep)</option>
-      </select>
-      <div class="row" style="justify-content:flex-end;">
-        <button id="set-close" class="c-btn" style="padding:8px 12px;" type="button">Close</button>
-        <button id="set-save" class="c-btn" style="background:#4c8df6;padding:8px 12px;" type="button">Save</button>
+  <!-- Main Chat Screen -->
+  <div id="app-screen">
+    <header>
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <h1>SahilCore AI</h1>
       </div>
+      <div class="header-actions">
+        <button class="small-btn" onclick="clearMyChats()">Clear</button>
+        <button class="small-btn" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <div class="mode-bar">
+      <div class="mode-pill active" data-mode="simple" onclick="setMode('simple', this)">Simple Chat</div>
+      <div class="mode-pill" data-mode="thinking" onclick="setMode('thinking', this)">High Thinking</div>
+      <div class="mode-pill" data-mode="code" onclick="setMode('code', this)">Code Gen</div>
+      <div class="mode-pill" data-mode="search" onclick="setMode('search', this)">Live Search</div>
+      <div class="mode-pill" data-mode="image" onclick="setMode('image', this)">Image Mode</div>
+    </div>
+
+    <div id="chat-container"></div>
+
+    <div class="input-area">
+      <input type="text" id="user-input" placeholder="मैसेज लिखें..." autocomplete="off" />
+      <button id="send-btn" title="Send" onclick="sendMessage()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
     </div>
   </div>
 
   <script>
-    (function () {
-      const API_URL = 'https://tangerine-medovik-2362a9.netlify.app/.netlify/functions/chat';
-      const $ = function (id) { return document.getElementById(id); };
-      let history = [], memory = [];
-      let mode = localStorage.getItem('sc_mode') || 'high_thinking';
-      let model = localStorage.getItem('sc_model') || 'gemini-3.5-flash-lite';
-      let pendingImg = null, abortCtrl = null;
+    const SUPABASE_URL = "https://yxbjoopubzwzfouvwqks.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_G7h5ppG2fA4Rv2kZFzHRXw_TDOdwc6i";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const authScreen = document.getElementById('auth-screen');
+    const appScreen = document.getElementById('app-screen');
+    const authMsg = document.getElementById('auth-msg');
+    const chatContainer = document.getElementById('chat-container');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    let currentUser = null;
+    let currentMode = 'simple';
+
+    userInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+
+    // Check Auth State
+    supabaseClient.auth.getSession().then(({ data: { session } }) => {
+      handleSession(session);
+    });
+    supabaseClient.auth.onAuthStateChange((_event, session) => {
+      handleSession(session);
+    });
+
+    function handleSession(session) {
+      if (session?.user) {
+        currentUser = session.user;
+        authScreen.style.display = 'none';
+        appScreen.style.display = 'flex';
+        loadChats();
+      } else {
+        currentUser = null;
+        authScreen.style.display = 'flex';
+        appScreen.style.display = 'none';
+      }
+    }
+
+    async function loginWithGoogle() {
+      authMsg.textContent = "Google पर रीडायरेक्ट हो रहा है...";
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin }
+      });
+      if (error) authMsg.textContent = error.message;
+    }
+
+    async function loginWithEmail() {
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      if (!email || !password) return authMsg.textContent = "Email और Password भरें।";
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      authMsg.textContent = error ? error.message : "";
+    }
+
+    async function signUpWithEmail() {
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      if (!email || !password) return authMsg.textContent = "Email और Password भरें।";
+      const { error } = await supabaseClient.auth.signUp({ email, password });
+      authMsg.style.color = error ? "#ff7b72" : "#3fb950";
+      authMsg.textContent = error ? error.message : "अकाउंट बन गया! अब Login करें।";
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+    }
+
+    function setMode(mode, el) {
+      currentMode = mode;
+      document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      userInput.placeholder = mode === 'image' ? "कैसी इमेज बनानी है? लिखें..." : "मैसेज लिखें...";
+      userInput.focus();
+    }
+
+    function appendMessage(role, content, isHtml = false) {
+      const div = document.createElement('div');
+      div.className = `message ${role === 'user' ? 'user-msg' : 'bot-msg'}`;
+      if (isHtml) div.innerHTML = content;
+      else div.textContent = content;
+      chatContainer.appendChild(div);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+      return div;
+    }
+
+    async function loadChats() {
+      chatContainer.innerHTML = '';
+      const { data, error } = await supabaseClient
+        .from('chats')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      if (error || !data || data.length === 0) {
+        appendMessage('bot', 'नमस्ते! मैं SahilCore AI हूँ। आपकी चैट यहाँ सुरक्षित रूप से सेव रहेगी।');
+        return;
+      }
+      data.forEach(msg => {
+        if (msg.mode === 'image' && msg.role === 'bot') {
+          appendMessage('bot', msg.content, true);
+        } else {
+          appendMessage(msg.role, msg.content);
+        }
+      });
+    }
+
+    async function saveChat(role, content, mode) {
+      if (!currentUser) return;
+      await supabaseClient.from('chats').insert([{
+        user_id: currentUser.id,
+        role,
+        content,
+        mode
+      }]);
+    }
+
+    async function clearMyChats() {
+      if (!currentUser) return;
+      await supabaseClient.from('chats').delete().eq('user_id', currentUser.id);
+      chatContainer.innerHTML = '';
+      appendMessage('bot', 'आपकी चैट हिस्ट्री साफ कर दी गई है।');
+    }
+
+    async function sendMessage() {
+      const text = userInput.value.trim();
+      if (!text) return;
+
+      appendMessage('user', text);
+      saveChat('user', text, currentMode);
+      userInput.value = '';
+      sendBtn.disabled = true;
+
+      if (currentMode === 'image' || text.toLowerCase().startsWith('/img ')) {
+        const prompt = text.replace(/^\/img\s+/i, '');
+        const seed = Math.floor(Math.random() * 1000000);
+        const imgUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&seed=${seed}&nologo=true`;
+        const imgHtml = `<div><b>Prompt:</b> ${prompt}</div><img src="${imgUrl}" alt="${prompt}" loading="lazy" /><a href="${imgUrl}" target="_blank" class="download-link">⬇ Download Image</a>`;
+        appendMessage('bot', imgHtml, true);
+        saveChat('bot', imgHtml, 'image');
+        sendBtn.disabled = false;
+        return;
+      }
+
+      const loading = appendMessage('bot', 'सोच रहा हूँ...');
+      loading.classList.add('typing');
+
       try {
-        history = JSON.parse(localStorage.getItem('sc_hist') || '[]');
-        memory = JSON.parse(localStorage.getItem('sc_mem') || '[]');
-      } catch (e) {}
-
-      function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-      function b64e(s) { try { return btoa(unescape(encodeURIComponent(s))); } catch(e){ return ''; } }
-      function b64d(s) { try { return decodeURIComponent(escape(atob(s))); } catch(e){ return ''; } }
-
-      window.cpCode = function (enc) {
-        if (navigator.clipboard) navigator.clipboard.writeText(b64d(enc)).then(function(){ alert('Copied!'); });
-      };
-
-      function openMenu() { $('sidebar').classList.add('open'); $('backdrop').classList.remove('hidden'); }
-      function closeMenu() { $('sidebar').classList.remove('open'); $('backdrop').classList.add('hidden'); }
-
-      function sysPrompt() {
-        let p = 'You are SahilCore, created by Sahil Ghare. Reply in English by default, but switch to any language the user requests or speaks.\n';
-        if (memory.length) p += 'Memory:\n' + memory.map(function(m,i){ return (i+1)+'. '+m; }).join('\n') + '\n';
-        if (mode === 'high_thinking') p += 'Think step-by-step inside <think>...</think> tags before your final answer.\n';
-        if (mode === 'code_generator') p += 'Give complete, clean code blocks with language tags.\n';
-        return p;
-      }
-
-      function fmtBot(txt) {
-        let th = '';
-        const tm = txt.match(/<think>([\s\S]*?)<\/think>/i);
-        if (tm) {
-          th = '<details class="think"><summary>Thought process</summary><div>' + esc(tm[1].trim()).replace(/\n/g,'<br>') + '</div></details>';
-          txt = txt.replace(/<think>[\s\S]*?<\/think>/i, '').trim();
-        }
-        const blocks = [];
-        txt = txt.replace(/```(\w+)?\n([\s\S]*?)```/g, function(_, lang, code) {
-          const id = blocks.length, enc = b64e(code);
-          blocks.push('<div class="code-box"><div class="code-bar"><span>' + esc(lang || 'code') + '</span><button class="c-btn" onclick="cpCode(\'' + enc + '\')">Copy</button></div><pre><code>' + esc(code) + '</code></pre></div>');
-          return '@@CB_' + id + '@@';
+        const res = await fetch('/.netlify/functions/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, mode: currentMode })
         });
-        txt = esc(txt).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
-        return th + txt.replace(/@@CB_(\d+)@@/g, function(_, i){ return blocks[+i]; });
+        const data = await res.json();
+        loading.remove();
+
+        const reply = data.reply || data.response || data.text || data.error || 'जवाब नहीं मिला।';
+        appendMessage('bot', reply);
+        saveChat('bot', reply, currentMode);
+      } catch (err) {
+        loading.remove();
+        appendMessage('bot', 'कनेक्शन एरर: इंटरनेट या सर्वर चेक करें।');
+      } finally {
+        sendBtn.disabled = false;
       }
-
-      function addMsg(who, text, imgUrl) {
-        const w = $('chat').querySelector('.welcome');
-        if (w) w.remove();
-        const d = document.createElement('div');
-        d.className = 'msg ' + who;
-        d.innerHTML = (imgUrl ? '<img class="chat-img" src="' + imgUrl + '" />' : '') + (who === 'bot' ? fmtBot(text) : esc(text).replace(/\n/g,'<br>'));
-        $('chat').appendChild(d);
-        $('chat').scrollTop = $('chat').scrollHeight;
-        return d;
-      }
-
-      function renderWelcome() {
-        $('chat').innerHTML = '<div class="welcome"><h2>Hello! I am SahilCore</h2><p>Ask me anything by typing, voice, or image.</p></div>';
-      }
-
-      function renderHist() {
-        $('chat').innerHTML = '';
-        if (!history.length) return renderWelcome();
-        history.forEach(function(m){ addMsg(m.role === 'user' ? 'user' : 'bot', m.text, m.img); });
-      }
-
-      function renderMem() {
-        const l = $('mem-list'); l.innerHTML = '';
-        if (!memory.length) { l.innerHTML = '<div style="font-size:12px;color:#9aa0a6;text-align:center;">No memories saved.</div>'; return; }
-        memory.forEach(function(item, i) {
-          const d = document.createElement('div'); d.className = 'mem-i';
-          const sp = document.createElement('span'); sp.textContent = item;
-          const b = document.createElement('button'); b.className = 'c-btn'; b.style.background = '#c5221f'; b.textContent = '✕';
-          b.onclick = function() { memory.splice(i,1); localStorage.setItem('sc_mem', JSON.stringify(memory)); renderMem(); };
-          d.appendChild(sp); d.appendChild(b); l.appendChild(d);
-        });
-      }
-
-      function clearImg() { pendingImg = null; $('img-in').value = ''; $('img-strip').classList.add('hidden'); }
-      function updateModeUI() {
-        $('mode-pill').textContent = mode === 'high_thinking' ? 'Thinking' : (mode === 'code_generator' ? 'Code' : 'Simple');
-        document.querySelectorAll('.mode-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.mode === mode); });
-      }
-
-      $('img-in').onchange = function(e) {
-        const f = e.target.files[0]; if (!f) return;
-        const r = new FileReader();
-        r.onload = function(ev) {
-          pendingImg = { mime: f.type || 'image/jpeg', data: ev.target.result.split(',')[1], url: ev.target.result };
-          $('img-thumb').src = ev.target.result;
-          $('img-strip').classList.remove('hidden');
-        };
-        r.readAsDataURL(f);
-      };
-      $('rm-img').onclick = clearImg;
-
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      let rec = null, listening = false;
-      if (SR) {
-        rec = new SR(); rec.lang = 'en-US';
-        rec.onstart = function(){ listening = true; $('mic').classList.add('on'); };
-        rec.onend = rec.onerror = function(){ listening = false; $('mic').classList.remove('on'); };
-        rec.onresult = function(e){ $('input').value = e.results[0][0].transcript; };
-      }
-      $('mic').onclick = function(){ if (!rec) return alert('Voice not supported.'); listening ? rec.stop() : rec.start(); };
-
-      async function send() {
-        const t = $('input').value.trim(), im = pendingImg;
-        if (!t && !im) return;
-        const txt = t || 'Analyze this image.';
-        $('input').value = ''; clearImg();
-        addMsg('user', txt, im ? im.url : null);
-        history.push({ role: 'user', text: txt, img: im ? im.url : null });
-        localStorage.setItem('sc_hist', JSON.stringify(history));
-        const ld = addMsg('bot', '<i>Thinking...</i>');
-        $('send').disabled = true;
-        if (abortCtrl) abortCtrl.abort();
-        abortCtrl = new AbortController();
-        try {
-          const recH = history.slice(-10);
-          const contents = recH.map(function(m, i) {
-            const parts = [{ text: m.text }];
-            if (i === recH.length - 1 && im) parts.push({ inlineData: { mimeType: im.mime, data: im.data } });
-            return { role: m.role === 'user' ? 'user' : 'model', parts: parts };
-          });
-          const res = await fetch(API_URL, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: abortCtrl.signal,
-            body: JSON.stringify({ model: model, systemInstruction: { parts: [{ text: sysPrompt() }] }, contents: contents })
-          });
-          const data = await res.json();
-          if (data.error) throw new Error(data.error.message || data.error);
-          const reply = data.candidates[0].content.parts[0].text;
-          ld.innerHTML = fmtBot(reply);
-          history.push({ role: 'model', text: reply });
-          localStorage.setItem('sc_hist', JSON.stringify(history));
-        } catch (err) {
-          if (err.name !== 'AbortError') ld.innerHTML = '<span style="color:#f28b82;">Error: ' + esc(err.message) + '</span>';
-        } finally {
-          $('send').disabled = false;
-          $('chat').scrollTop = $('chat').scrollHeight;
-        }
-      }
-
-      $('menu-open').onclick = openMenu;
-      $('side-close').onclick = closeMenu;
-      $('backdrop').onclick = closeMenu;
-      $('send').onclick = send;
-      $('input').onkeydown = function(e){ if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
-      $('new-chat').onclick = function(){ closeMenu(); if (abortCtrl) abortCtrl.abort(); history = []; localStorage.removeItem('sc_hist'); clearImg(); renderWelcome(); };
-      $('clear-all').onclick = function(){ closeMenu(); if (confirm('Clear all history & memory?')) { history = []; memory = []; localStorage.removeItem('sc_hist'); localStorage.removeItem('sc_mem'); renderWelcome(); } };
-      document.querySelectorAll('.mode-btn').forEach(function(b){ b.onclick = function(){ mode = b.dataset.mode; localStorage.setItem('sc_mode', mode); updateModeUI(); closeMenu(); }; });
-      $('open-mem').onclick = function(){ closeMenu(); renderMem(); $('mem-modal').classList.remove('hidden'); };
-      $('mem-close').onclick = function(){ $('mem-modal').classList.add('hidden'); };
-      $('mem-add').onclick = function(){ const v = $('mem-in').value.trim(); if (!v) return; memory.push(v); localStorage.setItem('sc_mem', JSON.stringify(memory)); $('mem-in').value = ''; renderMem(); };
-      $('open-set').onclick = function(){ closeMenu(); $('model-sel').value = model; $('set-modal').classList.remove('hidden'); };
-      $('set-close').onclick = function(){ $('set-modal').classList.add('hidden'); };
-      $('set-save').onclick = function(){ model = $('model-sel').value; localStorage.setItem('sc_model', model); $('set-modal').classList.add('hidden'); };
-
-      updateModeUI();
-      renderHist();
-    })();
+    }
   </script>
 </body>
 </html>
