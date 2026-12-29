@@ -1,7 +1,7 @@
 {
   "appId": "com.sahilghare.sahilcore",
   "appName": "SahilCore",
-  "webDir": ".",
+  "webDir": "www",
   "server": {
     "url": "https://sahilghare.vercel.app",
     "cleartext": true
