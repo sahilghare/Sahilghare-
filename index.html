@@ -3,107 +3,137 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SahilCore AI</title>
+  <title>SahilCore</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #0d1117; color: #e6edf3; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    body { background: #131314; color: #e3e3e3; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    .hidden { display: none !important; }
 
     /* Auth Screen */
     #auth-screen {
       flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 24px; background: #0d1117; text-align: center;
+      padding: 24px; background: #131314; text-align: center;
     }
     .auth-card {
-      width: 100%; max-width: 360px; background: #161b22; border: 1px solid #30363d;
+      width: 100%; max-width: 360px; background: #1e1f20; border: 1px solid #333537;
       border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px;
     }
     .auth-card h1 { font-size: 24px; color: #fff; }
-    .auth-card p { font-size: 13px; color: #8b949e; }
+    .auth-card p { font-size: 13px; color: #9aa0a6; }
     .auth-input {
-      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #30363d;
-      background: #0d1117; color: #fff; font-size: 14px; outline: none;
+      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid #333537;
+      background: #131314; color: #fff; font-size: 14px; outline: none;
     }
     .auth-btn {
       width: 100%; padding: 12px; border-radius: 10px; border: none; font-size: 15px;
       font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
     }
     .btn-google { background: #fff; color: #111; }
-    .btn-primary { background: #2ea043; color: #fff; }
-    .btn-secondary { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; }
-    .auth-divider { font-size: 12px; color: #8b949e; margin: 4px 0; }
+    .btn-primary { background: #4b8bf5; color: #fff; }
+    .btn-secondary { background: #282a2c; color: #e3e3e3; border: 1px solid #3c4043; }
+    .auth-divider { font-size: 12px; color: #9aa0a6; margin: 2px 0; }
     #auth-msg { font-size: 12px; color: #ff7b72; min-height: 16px; }
 
     /* Main App */
-    #app-screen { display: none; flex-direction: column; height: 100dvh; }
+    #app-screen { display: flex; flex-direction: column; height: 100dvh; position: relative; }
+
+    /* Top Header (Exact Old Style) */
     header {
-      background: #161b22; border-bottom: 1px solid #30363d; padding: 12px 14px;
+      background: #1e1f20; border-bottom: 1px solid #2d2e30; padding: 10px 14px;
       display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
     }
-    .brand { display: flex; align-items: center; gap: 8px; }
-    .brand-dot { width: 9px; height: 9px; background: #2ea043; border-radius: 50%; box-shadow: 0 0 8px #2ea043; }
-    header h1 { font-size: 17px; font-weight: 700; color: #fff; }
-    .header-actions { display: flex; gap: 6px; }
-    .small-btn {
-      background: #21262d; color: #c9d1d9; border: 1px solid #30363d;
-      padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    .icon-btn {
+      background: #282a2c; color: #e3e3e3; border: 1px solid #3c4043;
+      width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center;
+      justify-content: center; font-size: 18px; cursor: pointer; flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 600; color: #fff; }
+    .spark { color: #8ab4f8; font-size: 18px; }
+    .mode-badge {
+      font-size: 12px; color: #8ab4f8; border: 1px solid #3c4a6b; background: #1c2538;
+      padding: 5px 12px; border-radius: 20px; cursor: pointer; white-space: nowrap;
     }
 
-    /* Mode Selector Pills */
-    .mode-bar {
-      display: flex; gap: 6px; padding: 8px 12px; background: #0d1117;
-      border-bottom: 1px solid #21262d; overflow-x: auto; flex-shrink: 0;
+    /* Side Drawer Menu */
+    #backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 40;
+      display: none;
     }
-    .mode-bar::-webkit-scrollbar { display: none; }
-    .mode-pill {
-      white-space: nowrap; padding: 6px 12px; border-radius: 20px; font-size: 12px;
-      background: #161b22; color: #8b949e; border: 1px solid #30363d; cursor: pointer;
+    #backdrop.open { display: block; }
+    #drawer {
+      position: fixed; top: 0; left: -290px; width: 280px; height: 100dvh;
+      background: #1e1f20; border-right: 1px solid #333537; z-index: 50;
+      display: flex; flex-direction: column; padding: 16px; gap: 16px;
+      transition: left 0.25s ease; overflow-y: auto;
     }
-    .mode-pill.active { background: #1f6feb; color: #fff; border-color: #58a6ff; font-weight: 600; }
+    #drawer.open { left: 0; }
+    .drawer-header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid #333537; }
+    .drawer-title { font-size: 17px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 6px; }
+    .drawer-section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: #9aa0a6; margin-bottom: 6px; }
+
+    .drawer-mode-list { display: flex; flex-direction: column; gap: 6px; }
+    .drawer-item {
+      width: 100%; text-align: left; background: #282a2c; color: #e3e3e3;
+      border: 1px solid #3c4043; padding: 10px 12px; border-radius: 10px;
+      font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    }
+    .drawer-item.active { background: #1f3b6e; border-color: #8ab4f8; color: #fff; font-weight: 600; }
+
+    .history-box {
+      flex: 1; background: #131314; border: 1px solid #2d2e30; border-radius: 10px;
+      padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      min-height: 120px; max-height: 220px;
+    }
+    .history-item {
+      font-size: 12.5px; color: #c4c7c5; padding: 6px 8px; border-radius: 6px;
+      background: #1e1f20; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .drawer-footer { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid #333537; }
+    .btn-danger { background: #3c1f20; color: #ff8a80; border-color: #5c2a2c; }
 
     /* Chat Container */
     #chat-container {
       flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column;
-      gap: 10px; scroll-behavior: smooth;
+      gap: 10px; scroll-behavior: smooth; padding-bottom: 18px;
     }
     .message {
       max-width: 85%; padding: 10px 14px; border-radius: 16px; font-size: 14.5px;
       line-height: 1.5; word-wrap: break-word; white-space: pre-wrap;
     }
-    .user-msg { align-self: flex-end; background: #1f6feb; color: #fff; border-bottom-right-radius: 4px; }
-    .bot-msg { align-self: flex-start; background: #161b22; color: #e6edf3; border: 1px solid #30363d; border-bottom-left-radius: 4px; }
-    .bot-msg img { width: 100%; max-width: 280px; border-radius: 12px; margin-top: 8px; border: 1px solid #30363d; display: block; }
-    .download-link { display: inline-block; margin-top: 6px; color: #58a6ff; font-size: 12px; text-decoration: none; }
-    .typing { font-style: italic; color: #8b949e; }
+    .user-msg { align-self: flex-end; background: #2b5298; color: #fff; border-bottom-right-radius: 4px; }
+    .bot-msg { align-self: flex-start; background: #1e1f20; color: #e3e3e3; border: 1px solid #333537; border-bottom-left-radius: 4px; }
+    .bot-msg img { width: 100%; max-width: 280px; border-radius: 12px; margin-top: 8px; border: 1px solid #333537; display: block; }
+    .download-link { display: inline-block; margin-top: 6px; color: #8ab4f8; font-size: 12px; text-decoration: none; }
+    .typing { font-style: italic; color: #9aa0a6; }
 
-    /* Input Area */
+    /* Bottom Input Bar (Exact Old Style) */
     .input-area {
-      background: #161b22; border-top: 1px solid #30363d; padding: 10px 12px;
+      background: #1e1f20; border-top: 1px solid #2d2e30; padding: 10px 10px;
       display: flex; align-items: center; gap: 8px; flex-shrink: 0;
     }
     #user-input {
-      flex: 1; background: #0d1117; border: 1px solid #30363d; color: #e6edf3;
-      padding: 11px 14px; border-radius: 24px; font-size: 15px; outline: none;
+      flex: 1; min-width: 0; background: #131314; border: 1px solid #3c4043; color: #e3e3e3;
+      padding: 11px 14px; border-radius: 12px; font-size: 14.5px; outline: none;
     }
-    #user-input:focus { border-color: #58a6ff; }
+    #user-input:focus { border-color: #8ab4f8; }
     #send-btn {
-      width: 44px; height: 44px; border-radius: 50%; border: none; background: #2ea043;
-      color: #fff; display: flex; align-items: center; justify-content: center;
+      background: #4b8bf5; color: #fff; border: none; border-radius: 12px;
+      padding: 0 16px; height: 42px; font-size: 14.5px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
       cursor: pointer; flex-shrink: 0;
     }
-    #send-btn:disabled { background: #30363d; cursor: not-allowed; }
+    #send-btn:disabled { background: #3c4043; cursor: not-allowed; }
   </style>
 </head>
 <body>
 
-  <!-- Login / Auth Screen -->
+  <!-- Auth Screen -->
   <div id="auth-screen">
     <div class="auth-card">
-      <h1>SahilCore AI</h1>
+      <h1><span class="spark">✦</span> SahilCore</h1>
       <p>आपकी चैट पूरी तरह प्राइवेट और सुरक्षित है।</p>
-      <button class="auth-btn btn-google" onclick="loginWithGoogle()">
-        <span>Google से लॉगिन करें</span>
-      </button>
+      <button class="auth-btn btn-google" onclick="loginWithGoogle()">Google से लॉगिन करें</button>
       <div class="auth-divider">— या —</div>
       <input type="email" id="auth-email" class="auth-input" placeholder="Email लिखें" />
       <input type="password" id="auth-password" class="auth-input" placeholder="Password लिखें" />
@@ -113,35 +143,79 @@
     </div>
   </div>
 
-  <!-- Main Chat Screen -->
-  <div id="app-screen">
+  <!-- Main App Screen -->
+  <div id="app-screen" class="hidden">
+
+    <!-- Slide-out Side Menu -->
+    <div id="backdrop" onclick="toggleDrawer(false)"></div>
+    <aside id="drawer">
+      <div class="drawer-header">
+        <div class="drawer-title"><span class="spark">✦</span> SahilCore</div>
+        <button class="icon-btn" onclick="toggleDrawer(false)" style="width:32px;height:32px;font-size:16px;">✕</button>
+      </div>
+
+      <div>
+        <div class="drawer-section-label">Select Model / Mode</div>
+        <div class="drawer-mode-list">
+          <button class="drawer-item" data-mode="simple" onclick="setMode('simple', 'Simple', this)">Simple Chat <span>›</span></button>
+          <button class="drawer-item active" data-mode="thinking" onclick="setMode('thinking', 'Thinking', this)">High Thinking <span>›</span></button>
+          <button class="drawer-item" data-mode="code" onclick="setMode('code', 'Code Gen', this)">Code Gen <span>›</span></button>
+          <button class="drawer-item" data-mode="search" onclick="setMode('search', 'Live Search', this)">Live Search <span>›</span></button>
+          <button class="drawer-item" data-mode="image" onclick="setMode('image', 'Image', this)">Image Mode <span>›</span></button>
+        </div>
+      </div>
+
+      <div style="flex:1;display:flex;flex-direction:column;">
+        <div class="drawer-section-label">Saved Chat History</div>
+        <div class="history-box" id="history-list">
+          <div class="history-item">कोई चैट हिस्ट्री नहीं</div>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <button class="drawer-item" onclick="newChat()">+ New Chat</button>
+        <button class="drawer-item btn-danger" onclick="clearMyChats()">🗑 Clear Chat History</button>
+        <button class="drawer-item" onclick="logout()">⎋ Logout</button>
+      </div>
+    </aside>
+
+    <!-- Header -->
     <header>
-      <div class="brand">
-        <div class="brand-dot"></div>
-        <h1>SahilCore AI</h1>
-      </div>
-      <div class="header-actions">
-        <button class="small-btn" onclick="clearMyChats()">Clear</button>
-        <button class="small-btn" onclick="logout()">Logout</button>
-      </div>
+      <button class="icon-btn" onclick="toggleDrawer(true)" title="Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+      </button>
+      <div class="brand"><span class="spark">✦</span> SahilCore</div>
+      <div class="mode-badge" id="mode-badge" onclick="toggleDrawer(true)">Thinking</div>
     </header>
 
-    <div class="mode-bar">
-      <div class="mode-pill active" data-mode="simple" onclick="setMode('simple', this)">Simple Chat</div>
-      <div class="mode-pill" data-mode="thinking" onclick="setMode('thinking', this)">High Thinking</div>
-      <div class="mode-pill" data-mode="code" onclick="setMode('code', this)">Code Gen</div>
-      <div class="mode-pill" data-mode="search" onclick="setMode('search', this)">Live Search</div>
-      <div class="mode-pill" data-mode="image" onclick="setMode('image', this)">Image Mode</div>
-    </div>
-
+    <!-- Chat Area -->
     <div id="chat-container"></div>
 
+    <!-- Bottom Input Bar -->
     <div class="input-area">
-      <input type="text" id="user-input" placeholder="मैसेज लिखें..." autocomplete="off" />
-      <button id="send-btn" title="Send" onclick="sendMessage()">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="22" y1="2" x2="11" y2="13"></line>
-          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+      <button class="icon-btn" onclick="setMode('image', 'Image'); userInput.focus();" title="Image Mode">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+      </button>
+      <button class="icon-btn" id="mic-btn" onclick="startVoice()" title="Voice">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+          <line x1="12" y1="19" x2="12" y2="23"></line>
+          <line x1="8" y1="23" x2="16" y2="23"></line>
+        </svg>
+      </button>
+      <input type="text" id="user-input" placeholder="Ask SahilCore..." autocomplete="off" />
+      <button id="send-btn" onclick="sendMessage()">
+        Send
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M2 21l21-9L2 3v7l15 2-15 2v7z"></path>
         </svg>
       </button>
     </div>
@@ -158,32 +232,36 @@
     const chatContainer = document.getElementById('chat-container');
     const userInput = document.getElementById('user-input');
     const sendBtn = document.getElementById('send-btn');
+    const drawer = document.getElementById('drawer');
+    const backdrop = document.getElementById('backdrop');
+    const modeBadge = document.getElementById('mode-badge');
+    const historyList = document.getElementById('history-list');
 
     let currentUser = null;
-    let currentMode = 'simple';
+    let currentMode = 'thinking';
 
     userInput.addEventListener('keypress', (e) => {
       if (e.key === 'Enter') sendMessage();
     });
 
-    // Check Auth State
-    supabaseClient.auth.getSession().then(({ data: { session } }) => {
-      handleSession(session);
-    });
-    supabaseClient.auth.onAuthStateChange((_event, session) => {
-      handleSession(session);
-    });
+    function toggleDrawer(open) {
+      drawer.classList.toggle('open', open);
+      backdrop.classList.toggle('open', open);
+    }
+
+    supabaseClient.auth.getSession().then(({ data: { session } }) => handleSession(session));
+    supabaseClient.auth.onAuthStateChange((_event, session) => handleSession(session));
 
     function handleSession(session) {
       if (session?.user) {
         currentUser = session.user;
-        authScreen.style.display = 'none';
-        appScreen.style.display = 'flex';
+        authScreen.classList.add('hidden');
+        appScreen.classList.remove('hidden');
         loadChats();
       } else {
         currentUser = null;
-        authScreen.style.display = 'flex';
-        appScreen.style.display = 'none';
+        authScreen.classList.remove('hidden');
+        appScreen.classList.add('hidden');
       }
     }
 
@@ -214,14 +292,23 @@
     }
 
     async function logout() {
+      toggleDrawer(false);
       await supabaseClient.auth.signOut();
     }
 
-    function setMode(mode, el) {
+    function setMode(mode, label, el) {
       currentMode = mode;
-      document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
-      el.classList.add('active');
-      userInput.placeholder = mode === 'image' ? "कैसी इमेज बनानी है? लिखें..." : "मैसेज लिखें...";
+      modeBadge.textContent = label || mode;
+      document.querySelectorAll('.drawer-item[data-mode]').forEach(p => p.classList.remove('active'));
+      const target = el || document.querySelector(`.drawer-item[data-mode="${mode}"]`);
+      if (target) target.classList.add('active');
+      userInput.placeholder = mode === 'image' ? "Describe image to generate..." : "Ask SahilCore...";
+      toggleDrawer(false);
+    }
+
+    function newChat() {
+      chatContainer.innerHTML = '';
+      toggleDrawer(false);
       userInput.focus();
     }
 
@@ -242,16 +329,23 @@
         .select('*')
         .order('created_at', { ascending: true });
 
+      historyList.innerHTML = '';
       if (error || !data || data.length === 0) {
-        appendMessage('bot', 'नमस्ते! मैं SahilCore AI हूँ। आपकी चैट यहाँ सुरक्षित रूप से सेव रहेगी।');
+        historyList.innerHTML = '<div class="history-item">कोई चैट हिस्ट्री नहीं</div>';
         return;
       }
+
+      const userMsgs = data.filter(m => m.role === 'user').slice(-15).reverse();
+      userMsgs.forEach(m => {
+        const h = document.createElement('div');
+        h.className = 'history-item';
+        h.textContent = m.content;
+        historyList.appendChild(h);
+      });
+
       data.forEach(msg => {
-        if (msg.mode === 'image' && msg.role === 'bot') {
-          appendMessage('bot', msg.content, true);
-        } else {
-          appendMessage(msg.role, msg.content);
-        }
+        if (msg.mode === 'image' && msg.role === 'bot') appendMessage('bot', msg.content, true);
+        else appendMessage(msg.role, msg.content);
       });
     }
 
@@ -263,13 +357,33 @@
         content,
         mode
       }]);
+      if (role === 'user') {
+        const h = document.createElement('div');
+        h.className = 'history-item';
+        h.textContent = content;
+        if (historyList.textContent.includes('कोई चैट हिस्ट्री नहीं')) historyList.innerHTML = '';
+        historyList.prepend(h);
+      }
     }
 
     async function clearMyChats() {
       if (!currentUser) return;
       await supabaseClient.from('chats').delete().eq('user_id', currentUser.id);
       chatContainer.innerHTML = '';
-      appendMessage('bot', 'आपकी चैट हिस्ट्री साफ कर दी गई है।');
+      historyList.innerHTML = '<div class="history-item">कोई चैट हिस्ट्री नहीं</div>';
+      toggleDrawer(false);
+    }
+
+    function startVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert("आपका ब्राउज़र वॉइस टाइपिंग सपोर्ट नहीं करता।");
+      const rec = new SR();
+      rec.lang = 'hi-IN';
+      rec.onresult = (e) => {
+        userInput.value = e.results[0][0].transcript;
+        userInput.focus();
+      };
+      rec.start();
     }
 
     async function sendMessage() {
@@ -292,7 +406,7 @@
         return;
       }
 
-      const loading = appendMessage('bot', 'सोच रहा हूँ...');
+      const loading = appendMessage('bot', 'Thinking...');
       loading.classList.add('typing');
 
       try {
