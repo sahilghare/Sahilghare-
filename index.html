@@ -461,37 +461,37 @@
         return;
       }
 
-            const userMsgs = data.filter(m => m.role === 'user').slice(-15).reverse();
-      userMsgs.forEach(m => {
-        const h = document.createElement('div');
-        h.className = 'history-item';
-        h.textContent = m.content;
-        historyList.appendChild(h);
-      });
+            const userMsgs = data.filter(m => m.role === 'user').slice(-20).reverse();
+      if (userMsgs.length === 0) {
+        historyList.innerHTML = '<div class="history-item">कोई चैट हिस्ट्री नहीं</div>';
+      } else {
+        userMsgs.forEach(m => {
+          const item = document.createElement('div');
+          item.className = 'history-item';
+          item.textContent = m.content || m.message || '';
+          historyList.appendChild(item);
+        });
+      }
 
-      data.forEach(msg => appendMessage(msg.role, msg.content));
+      data.forEach(m => {
+        appendMessage(m.role, m.content || m.message || '');
+      });
     }
 
     async function saveChat(role, content, mode) {
       if (!currentUser) return;
-      const textContent = typeof content === 'string' ? content : JSON.stringify(content);
-      await supabaseClient.from('chats').insert([{
-        user_id: currentUser.id,
-        role,
-        content: textContent,
-        mode
-      }]);
-      if (role === 'user') {
-        const h = document.createElement('div');
-        h.className = 'history-item';
-        h.textContent = textContent;
-        if (historyList.textContent.includes('कोई चैट हिस्ट्री नहीं')) historyList.innerHTML = '';
-        historyList.prepend(h);
+      try {
+        await supabaseClient.from('chats').insert([
+          { user_id: currentUser.id, role, content, mode }
+        ]);
+      } catch (e) {
+        console.error('Save chat error:', e);
       }
     }
 
     async function clearMyChats() {
       if (!currentUser) return;
+      if (!confirm('क्या आप सारी चैट हिस्ट्री डिलीट करना चाहते हैं?')) return;
       await supabaseClient.from('chats').delete().eq('user_id', currentUser.id);
       chatContainer.innerHTML = '';
       historyList.innerHTML = '<div class="history-item">कोई चैट हिस्ट्री नहीं</div>';
@@ -523,7 +523,7 @@
       loading.classList.add('typing');
 
       try {
-        const res = await fetch('/.netlify/functions/chat', {
+        const res = await fetch('/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
