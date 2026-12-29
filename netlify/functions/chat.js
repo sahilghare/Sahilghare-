@@ -24,15 +24,26 @@ export async function handler(event) {
       };
     }
 
-    const { model, contents, systemInstruction } = JSON.parse(event.body || "{}");
+    const { model, contents, systemInstruction, message, mode, search, useSearch } = JSON.parse(event.body || "{}");
     const targetModel = model || "gemini-3.5-flash-lite";
+
+    const finalContents = contents || (message ? [{ role: "user", parts: [{ text: message }] }] : []);
+    const payload = { contents: finalContents };
+
+    if (systemInstruction) {
+      payload.systemInstruction = systemInstruction;
+    }
+
+    if (mode === "search" || search || useSearch) {
+      payload.tools = [{ google_search: {} }];
+    }
 
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${apiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ systemInstruction, contents }),
+        body: JSON.stringify(payload),
       }
     );
 
