@@ -38,7 +38,7 @@
     /* Main App */
     #app-screen { display: flex; flex-direction: column; height: 100dvh; position: relative; }
 
-    /* Top Header (Exact Old Style) */
+    /* Top Header */
     header {
       background: #1e1f20; border-bottom: 1px solid #2d2e30; padding: 10px 14px;
       display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
@@ -107,7 +107,7 @@
     .download-link { display: inline-block; margin-top: 6px; color: #8ab4f8; font-size: 12px; text-decoration: none; }
     .typing { font-style: italic; color: #9aa0a6; }
 
-    /* Bottom Input Bar (Exact Old Style) */
+    /* Bottom Input Bar */
     .input-area {
       background: #1e1f20; border-top: 1px solid #2d2e30; padding: 10px 10px;
       display: flex; align-items: center; gap: 8px; flex-shrink: 0;
@@ -316,10 +316,28 @@
       const div = document.createElement('div');
       div.className = `message ${role === 'user' ? 'user-msg' : 'bot-msg'}`;
       if (isHtml) div.innerHTML = content;
-      else div.textContent = content;
+      else div.textContent = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
       chatContainer.appendChild(div);
       chatContainer.scrollTop = chatContainer.scrollHeight;
       return div;
+    }
+
+    function extractReplyText(data) {
+      if (!data) return 'जवाब नहीं मिला।';
+      if (typeof data === 'string') return data;
+      if (typeof data.reply === 'string') return data.reply;
+      if (typeof data.response === 'string') return data.response;
+      if (typeof data.text === 'string') return data.text;
+      if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
+        return data.candidates[0].content.parts[0].text;
+      }
+      if (data.reply?.text) return data.reply.text;
+      if (data.error) {
+        return typeof data.error === 'string'
+          ? 'Error: ' + data.error
+          : 'Error: ' + (data.error.message || JSON.stringify(data.error));
+      }
+      return JSON.stringify(data, null, 2);
     }
 
     async function loadChats() {
@@ -351,16 +369,17 @@
 
     async function saveChat(role, content, mode) {
       if (!currentUser) return;
+      const textContent = typeof content === 'string' ? content : JSON.stringify(content);
       await supabaseClient.from('chats').insert([{
         user_id: currentUser.id,
         role,
-        content,
+        content: textContent,
         mode
       }]);
       if (role === 'user') {
         const h = document.createElement('div');
         h.className = 'history-item';
-        h.textContent = content;
+        h.textContent = textContent;
         if (historyList.textContent.includes('कोई चैट हिस्ट्री नहीं')) historyList.innerHTML = '';
         historyList.prepend(h);
       }
@@ -415,19 +434,19 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ message: text, mode: currentMode })
         });
-        const data = await res.json();
+        const rawText = await res.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          data = rawText;
+        }
         loading.remove();
 
-        const reply = data.reply || data.response || data.text || data.error || 'जवाब नहीं मिला।';
+        const reply = extractReplyText(data);
         appendMessage('bot', reply);
         saveChat('bot', reply, currentMode);
       } catch (err) {
         loading.remove();
-        appendMessage('bot', 'कनेक्शन एरर: इंटरनेट या सर्वर चेक करें।');
-      } finally {
-        sendBtn.disabled = false;
-      }
-    }
-  </script>
-</body>
-</html>
+        appendMessage('bot', 'कनेक्शन एरर: ' + (err.message || 'इंटरनेट या सर्वर चेक करें।'));
+      } finall
